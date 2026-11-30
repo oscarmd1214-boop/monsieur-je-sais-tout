@@ -1,4 +1,3 @@
-
 import {
   json,
   readBody,
@@ -8,15 +7,6 @@ import {
   createSession,
   sessionCookie
 } from "../../_shared.js";
-
-// TEST : vérifier que Cloudflare détecte cette route
-export async function onRequestGet() {
-  return json({
-    route: "register",
-    status: "fonction détectée",
-    method: "GET"
-  });
-}
 
 // INSCRIPTION
 export async function onRequestPost({ request, env }) {
@@ -113,8 +103,7 @@ export async function onRequestPost({ request, env }) {
     console.error("Erreur inscription :", error);
 
     return json({
-      error: "Erreur pendant la création du compte.",
-      details: String(error?.message || error)
+      error: "Erreur pendant la création du compte."
     }, 500);
   }
 }

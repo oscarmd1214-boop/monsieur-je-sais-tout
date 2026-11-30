@@ -18,7 +18,8 @@ export async function onRequestGet({ request, env }) {
     return json({
       user: {
         id: user.id,
-        username: user.username
+        username: user.username,
+        isAdmin: user.is_admin === 1
       },
       favorites: (favorites.results || []).map(
         (favorite) => favorite.episode_id

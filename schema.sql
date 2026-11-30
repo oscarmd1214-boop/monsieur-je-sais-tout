@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password_hash TEXT NOT NULL,
     salt TEXT NOT NULL,
+    is_admin INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
 );
 
@@ -41,3 +42,5 @@ CREATE TABLE IF NOT EXISTS listening_history (
 
 CREATE INDEX IF NOT EXISTS idx_history_user_date
 ON listening_history(user_id, listened_at DESC);
+
+-- Base existante : ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;

@@ -19,7 +19,7 @@ export async function onRequestPost({ request, env }) {
   const password = body.password;
 
   const user = await env.DB.prepare(
-    "SELECT id, username, password_hash, salt FROM users WHERE username = ?"
+    "SELECT id, username, password_hash, salt, is_admin FROM users WHERE username = ?"
   ).bind(username).first();
 
   if (!user) {
@@ -39,7 +39,8 @@ export async function onRequestPost({ request, env }) {
     {
       user: {
         id: user.id,
-        username: user.username
+        username: user.username,
+        isAdmin: user.is_admin === 1
       },
       favorites: []
     },

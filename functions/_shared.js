@@ -41,7 +41,7 @@ export async function hashPassword(password, salt) {
     {
       name: "PBKDF2",
       salt,
-      iterations: 310000,
+      iterations: 100000, // maximum autorisé par Cloudflare Workers
       hash: "SHA-256"
     },
     key,
@@ -98,7 +98,7 @@ export async function getSession(request, env) {
   );
 
   const session = await env.DB.prepare(
-    `SELECT users.id, users.username
+    `SELECT users.id, users.username, users.is_admin
      FROM sessions
      JOIN users ON users.id = sessions.user_id
      WHERE sessions.token_hash = ? AND sessions.expires_at > ?`
