@@ -101,7 +101,8 @@ export async function getSession(request, env) {
     `SELECT users.id, users.username, users.is_admin
      FROM sessions
      JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = ? AND sessions.expires_at > ?`
+     WHERE sessions.token_hash = ? AND sessions.expires_at > ?
+       AND users.banned = 0`
   ).bind(tokenHash, Date.now()).first();
 
   return session || null;
@@ -109,4 +110,28 @@ export async function getSession(request, env) {
 
 export function sessionCookie(token, maxAge = 2592000) {
   return `mjs_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+export const DEFAULT_SETTINGS = {
+  announcement: "",
+  announcement_type: "info",
+  registrations_open: "1",
+  featured_episode: ""
+};
+
+export async function getSettings(env) {
+  const rows = await env.DB.prepare("SELECT key, value FROM settings").all();
+  const settings = { ...DEFAULT_SETTINGS };
+
+  for (const row of rows.results || []) {
+    if (row.key in settings) settings[row.key] = row.value;
+  }
+
+  return settings;
+}
+
+export async function logAdmin(env, admin, action, target = "") {
+  await env.DB.prepare(
+    "INSERT INTO admin_log (admin_id, admin_name, action, target, created_at) VALUES (?, ?, ?, ?, ?)"
+  ).bind(admin.id, admin.username, action, String(target).slice(0, 300), Date.now()).run();
 }

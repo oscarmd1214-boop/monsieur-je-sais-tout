@@ -5,6 +5,12 @@ let episodes = [];
 let currentUser = null;
 let favorites = new Set();
 let authMode = "login";
+let siteSettings = {
+  announcement: "",
+  announcementType: "info",
+  registrationsOpen: true,
+  featuredEpisode: ""
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -110,6 +116,8 @@ function renderEpisodes(list = episodes) {
 }
 
 function renderFavorites() {
+  if (episodes.length) renderFeatured();
+
   const list = episodes.filter((episode) =>
     favorites.has(episode.id)
   );
@@ -144,6 +152,50 @@ function renderRanking() {
     : "<p>Le classement sera bientôt disponible.</p>";
 }
 
+async function loadSettings() {
+  try {
+    siteSettings = { ...siteSettings, ...(await api("/settings")) };
+  } catch (error) {
+    console.error("Réglages :", error);
+  }
+
+  const banner = $("announcement");
+  banner.hidden = !siteSettings.announcement;
+  banner.className =
+    `announcement site-announcement ${siteSettings.announcementType || "info"}`;
+  banner.textContent = siteSettings.announcement || "";
+}
+
+function renderFeatured() {
+  const episode = episodes.find(
+    (item) => item.id === siteSettings.featuredEpisode
+  );
+  const box = $("featured");
+
+  if (!episode) {
+    box.hidden = true;
+    return;
+  }
+
+  const isFavorite = favorites.has(episode.id);
+
+  box.hidden = false;
+  box.innerHTML = `
+    <img src="${escapeHTML(episode.image || "")}" alt="" onerror="this.style.visibility='hidden'">
+    <div>
+      <p class="eyebrow">À LA UNE</p>
+      <h2>${escapeHTML(episode.title)}</h2>
+      <p>${escapeHTML(episode.description || "")}</p>
+      <div class="episode-actions">
+        <button data-play="${escapeHTML(episode.id)}">▶ Écouter</button>
+        <button data-favorite="${escapeHTML(episode.id)}">
+          ${isFavorite ? "♥" : "♡"} Favori
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 async function loadEpisodes() {
   $("episodes").innerHTML = "<p>Chargement des épisodes…</p>";
 
@@ -155,6 +207,7 @@ async function loadEpisodes() {
     renderEpisodes();
     renderFavorites();
     renderRanking();
+    renderFeatured();
   } catch (error) {
     $("episodes").innerHTML =
       `<p>Impossible de charger les épisodes : ${escapeHTML(error.message)}</p>`;
@@ -181,7 +234,9 @@ async function loadMe() {
 
 function updateAccount() {
   $("loginButton").hidden = Boolean(currentUser);
-  $("registerButton").hidden = Boolean(currentUser);
+  $("registerButton").hidden =
+    Boolean(currentUser) || !siteSettings.registrationsOpen;
+  $("adminLink").hidden = !(currentUser && currentUser.isAdmin);
   $("logoutButton").hidden = !currentUser;
   $("accountPanel").hidden = !currentUser;
 
@@ -211,6 +266,9 @@ function openAuth(mode) {
 
   $("password").autocomplete =
     mode === "login" ? "current-password" : "new-password";
+
+  // 10 caractères minimum seulement pour créer un compte
+  $("password").minLength = mode === "login" ? 1 : 10;
 
   $("authDialog").showModal();
 }
@@ -340,6 +398,7 @@ async function toggleFavorite(id) {
 $("episodes").addEventListener("click", handleEpisodeClick);
 $("favorites").addEventListener("click", handleEpisodeClick);
 $("ranking").addEventListener("click", handleEpisodeClick);
+$("featured").addEventListener("click", handleEpisodeClick);
 
 function handleEpisodeClick(event) {
   const playButton = event.target.closest("[data-play]");
@@ -387,6 +446,7 @@ $("audioPlayer").addEventListener("ended", () => {
 });
 
 async function start() {
+  await loadSettings();
   await loadMe();
   await loadEpisodes();
 }

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administration · Monsieur Je sais tout</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin">
+  <header class="topbar">
+    <a class="brand" href="/">Monsieur Je sais tout <span class="badge">Admin</span></a>
+    <nav>
+      <span id="adminName" class="muted"></span>
+      <a class="navlink" href="/">← Retour au site</a>
+      <button id="logoutButton">Déconnexion</button>
+    </nav>
+  </header>
+
+  <!-- Écran de connexion / accès refusé -->
+  <main id="gate" class="gate" hidden>
+    <form id="gateForm" class="card gate-card">
+      <p class="eyebrow">ADMINISTRATION</p>
+      <h1>Accès réservé</h1>
+      <p id="gateMessage" class="muted">Connecte-toi avec un compte administrateur.</p>
+      <label>Nom d'utilisateur
+        <input id="gateUser" required autocomplete="username">
+      </label>
+      <label>Mot de passe
+        <input id="gatePass" type="password" required autocomplete="current-password">
+      </label>
+      <p id="gateError" class="error" role="alert"></p>
+      <button class="primary" type="submit">Se connecter</button>
+    </form>
+  </main>
+
+  <main id="app" class="admin-main" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="dashboard" aria-selected="true">📊 Tableau de bord</button>
+      <button role="tab" data-tab="users">👥 Utilisateurs <span id="usersCountTab" class="pill"></span></button>
+      <button role="tab" data-tab="episodes">🎧 Épisodes</button>
+      <button role="tab" data-tab="settings">⚙️ Réglages</button>
+      <button role="tab" data-tab="log">📜 Journal</button>
+    </div>
+
+    <!-- TABLEAU DE BORD -->
+    <section class="panel" data-panel="dashboard">
+      <div class="panel-head">
+        <div><p class="eyebrow">VUE D'ENSEMBLE</p><h2>Tableau de bord</h2></div>
+        <button id="refreshDashboard" class="ghost">↻ Actualiser</button>
+      </div>
+      <div id="kpis" class="kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Nouveaux comptes · 30 derniers jours</h3>
+          <div id="signupChart" class="chart"></div>
+        </div>
+        <div class="card">
+          <h3>Activité d'écoute · 30 derniers jours</h3>
+          <p class="hint">Dernière écoute de chaque épisode par chaque membre connecté.</p>
+          <div id="listenChart" class="chart"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Épisodes les plus écoutés</h3>
+          <div id="topPlays" class="hbars"></div>
+        </div>
+        <div class="card">
+          <h3>Épisodes les plus mis en favoris</h3>
+          <div id="topFavorites" class="hbars"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Activité récente</h3>
+          <ul id="recentActivity" class="feed"></ul>
+        </div>
+        <div class="card">
+          <h3>Derniers inscrits</h3>
+          <ul id="recentSignups" class="feed"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- UTILISATEURS -->
+    <section class="panel" data-panel="users" hidden>
+      <div class="panel-head">
+        <div><p class="eyebrow">COMPTES</p><h2>Utilisateurs</h2></div>
+        <button id="exportUsers" class="ghost">⬇ Exporter en CSV</button>
+      </div>
+      <div class="toolbar">
+        <input id="userSearch" type="search" placeholder="Rechercher un pseudo…">
+        <select id="userFilter" aria-label="Filtre">
+          <option value="all">Tous les comptes</option>
+          <option value="admins">Administrateurs</option>
+          <option value="banned">Suspendus</option>
+          <option value="online">Connectés</option>
+          <option value="inactive">Jamais écouté</option>
+        </select>
+        <select id="userSort" aria-label="Tri">
+          <option value="created">Plus récents</option>
+          <option value="name">Pseudo A→Z</option>
+          <option value="listens">Plus d'écoutes</option>
+          <option value="favorites">Plus de favoris</option>
+          <option value="login">Dernière connexion</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Pseudo</th><th>Statut</th><th>Inscrit le</th><th>Dernière connexion</th>
+              <th class="num">Écoutes</th><th class="num">Favoris</th><th class="num">Sessions</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="usersTable"></tbody>
+        </table>
+      </div>
+      <p id="usersEmpty" class="muted" hidden>Aucun compte ne correspond.</p>
+    </section>
+
+    <!-- ÉPISODES -->
+    <section class="panel" data-panel="episodes" hidden>
+      <div class="panel-head">
+        <div><p class="eyebrow">CATALOGUE</p><h2>Épisodes</h2></div>
+        <button id="resetAllPlays" class="danger ghost">Remettre toutes les écoutes à zéro</button>
+      </div>
+      <div class="toolbar">
+        <input id="episodeSearch" type="search" placeholder="Rechercher un épisode…">
+        <select id="episodeSort" aria-label="Tri">
+          <option value="date">Plus récents</option>
+          <option value="plays">Plus écoutés</option>
+          <option value="favorites">Plus de favoris</option>
+          <option value="title">Titre A→Z</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Épisode</th><th>Date</th><th>Durée</th><th class="num">Écoutes</th><th class="num">Favoris</th><th></th></tr>
+          </thead>
+          <tbody id="episodesTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RÉGLAGES -->
+    <section class="panel" data-panel="settings" hidden>
+      <div class="panel-head">
+        <div><p class="eyebrow">CONFIGURATION</p><h2>Réglages du site</h2></div>
+      </div>
+
+      <div class="grid-2">
+        <form id="announcementForm" class="card stack">
+          <h3>Annonce en haut du site</h3>
+          <p class="hint">Laisse vide pour ne rien afficher.</p>
+          <textarea id="announcementText" maxlength="500" rows="3" placeholder="Ex : Nouvel épisode vendredi !"></textarea>
+          <div class="row">
+            <select id="announcementType" aria-label="Style">
+              <option value="info">ℹ️ Information</option>
+              <option value="success">✅ Bonne nouvelle</option>
+              <option value="warning">⚠️ Attention</option>
+            </select>
+            <span id="announcementCount" class="muted small">0 / 500</span>
+          </div>
+          <div id="announcementPreview" class="announcement" hidden></div>
+          <button class="primary" type="submit">Enregistrer l'annonce</button>
+        </form>
+
+        <div class="card stack">
+          <h3>Inscriptions</h3>
+          <label class="switch">
+            <input type="checkbox" id="registrationsOpen">
+            <span>Autoriser la création de nouveaux comptes</span>
+          </label>
+          <p class="hint">Fermées : le bouton « Créer un compte » disparaît du site.</p>
+
+          <h3>Épisode mis en avant</h3>
+          <select id="featuredEpisode"><option value="">Aucun</option></select>
+          <p class="hint">Affiché en grand en haut de la page d'accueil.</p>
+          <button id="saveFeatured" class="primary">Enregistrer</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card stack">
+          <h3>Sessions</h3>
+          <p class="hint" id="sessionInfo"></p>
+          <button id="purgeSessions" class="ghost">🧹 Supprimer les sessions expirées</button>
+          <button id="logoutEveryone" class="ghost danger">Déconnecter tout le monde (sauf moi)</button>
+        </div>
+
+        <form id="myPasswordForm" class="card stack">
+          <h3>Mon mot de passe</h3>
+          <input id="myPassword" type="password" minlength="6" maxlength="128" required placeholder="Nouveau mot de passe" autocomplete="new-password">
+          <input id="myPassword2" type="password" minlength="6" maxlength="128" required placeholder="Confirmer" autocomplete="new-password">
+          <button class="primary" type="submit">Changer mon mot de passe</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="panel" data-panel="log" hidden>
+      <div class="panel-head">
+        <div><p class="eyebrow">TRAÇABILITÉ</p><h2>Journal des actions admin</h2></div>
+        <button id="clearLog" class="ghost danger">Vider le journal</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Date</th><th>Admin</th><th>Action</th><th>Cible</th></tr></thead>
+          <tbody id="logTable"></tbody>
+        </table>
+      </div>
+      <p id="logEmpty" class="muted" hidden>Aucune action enregistrée pour l'instant.</p>
+    </section>
+  </main>
+
+  <!-- Fiche utilisateur -->
+  <dialog id="userDialog" class="wide">
+    <div class="dialog-body">
+      <button type="button" class="close" data-close aria-label="Fermer">×</button>
+      <p class="eyebrow">FICHE MEMBRE</p>
+      <h2 id="udName"></h2>
+      <div id="udMeta" class="meta"></div>
+      <div class="actions" id="udActions"></div>
+      <div class="grid-2 tight">
+        <div><h3>Favoris</h3><ul id="udFavorites" class="feed"></ul></div>
+        <div><h3>Historique d'écoute</h3><ul id="udHistory" class="feed"></ul></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Saisie (mot de passe, pseudo, nombre) -->
+  <dialog id="promptDialog">
+    <form id="promptForm" method="dialog">
+      <button type="button" class="close" data-close aria-label="Fermer">×</button>
+      <h2 id="promptTitle"></h2>
+      <label><span id="promptLabel"></span>
+        <input id="promptInput" required>
+      </label>
+      <p id="promptError" class="error" role="alert"></p>
+      <button class="primary" type="submit">Valider</button>
+    </form>
+  </dialog>
+
+  <!-- Confirmation -->
+  <dialog id="confirmDialog">
+    <form method="dialog">
+      <h2 id="confirmTitle">Confirmer</h2>
+      <p id="confirmText" class="muted"></p>
+      <div class="row end">
+        <button value="no" class="ghost">Annuler</button>
+        <button value="yes" class="primary" id="confirmYes">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="chartTip" class="chart-tip" hidden></div>
+
+  <script src="/admin.js" defer></script>
+</body>
+</html>

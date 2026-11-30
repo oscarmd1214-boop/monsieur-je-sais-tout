@@ -5,7 +5,8 @@ import {
   randomBytes,
   toHex,
   createSession,
-  sessionCookie
+  sessionCookie,
+  getSettings
 } from "../../_shared.js";
 
 // INSCRIPTION
@@ -18,6 +19,15 @@ export async function onRequestPost({ request, env }) {
       return json({
         error: "Configuration du serveur incomplète."
       }, 500);
+    }
+
+    // Inscriptions ouvertes ?
+    const settings = await getSettings(env);
+
+    if (settings.registrations_open !== "1") {
+      return json({
+        error: "Les inscriptions sont fermées pour le moment."
+      }, 403);
     }
 
     // Lecture des données
@@ -68,13 +78,14 @@ export async function onRequestPost({ request, env }) {
 
     // Créer l'utilisateur
     await env.DB.prepare(
-      `INSERT INTO users (id, username, password_hash, salt)
-       VALUES (?, ?, ?, ?)`
+      `INSERT INTO users (id, username, password_hash, salt, last_login_at)
+       VALUES (?, ?, ?, ?, ?)`
     ).bind(
       id,
       username,
       passwordHash,
-      toHex(salt)
+      toHex(salt),
+      Date.now()
     ).run();
 
     // Créer la session
@@ -89,7 +100,8 @@ export async function onRequestPost({ request, env }) {
       {
         user: {
           id,
-          username
+          username,
+          isAdmin: false
         },
         favorites: []
       },
