@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+Sitemap: https://monsieur-je-sais-tout.pages.dev/sitemap.xml
