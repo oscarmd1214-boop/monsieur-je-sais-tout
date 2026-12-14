@@ -130,9 +130,9 @@ function renderFavorites() {
 }
 
 function renderRanking() {
-  const sorted = [...episodes].sort(
-    (a, b) => (b.plays || 0) - (a.plays || 0)
-  );
+  const sorted = episodes
+    .filter((episode) => episode.plays > 0)
+    .sort((a, b) => b.plays - a.plays);
 
   $("ranking").innerHTML = sorted.length
     ? sorted.slice(0, 5).map((episode, index) => `
@@ -140,7 +140,7 @@ function renderRanking() {
         <div class="episode-content">
           <p class="eyebrow">N° ${index + 1}</p>
           <h3>${escapeHTML(episode.title)}</h3>
-          <p>${episode.plays || 0} écoute(s) lancée(s)</p>
+          <p>${episode.plays} écoute${episode.plays > 1 ? "s" : ""}</p>
           <div class="episode-actions">
             <button data-play="${escapeHTML(episode.id)}">
               ▶ Écouter
@@ -149,7 +149,7 @@ function renderRanking() {
         </div>
       </article>
     `).join("")
-    : "<p>Le classement sera bientôt disponible.</p>";
+    : "<p>Pas encore d'écoute : lance un épisode pour démarrer le classement !</p>";
 }
 
 async function loadSettings() {
@@ -344,7 +344,15 @@ async function playEpisode(id) {
     await audio.play();
 
     $("playerStatus").textContent = "Lecture en cours";
+  } catch (error) {
+    console.error("Erreur lecture :", error);
 
+    $("playerStatus").textContent = "Lecture impossible pour le moment.";
+    return;
+  }
+
+  // Un souci d'enregistrement ne doit pas gêner l'écoute.
+  try {
     await api("/episodes", {
       method: "POST",
       body: JSON.stringify({ episodeId: id })
@@ -357,10 +365,7 @@ async function playEpisode(id) {
     renderRanking();
 
   } catch (error) {
-    console.error("Erreur lecture :", error);
-
-    $("playerStatus").textContent =
-      "Lecture audio disponible, mais enregistrement impossible.";
+    console.error("Écoute non enregistrée :", error);
   }
 }
 

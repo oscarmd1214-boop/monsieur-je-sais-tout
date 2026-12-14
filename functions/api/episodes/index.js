@@ -115,12 +115,6 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  const user = await getSession(request, env);
-
-  if (!user) {
-    return json({ error: "Connecte-toi pour enregistrer ton historique." }, 401);
-  }
-
   const body = await readBody(request);
   const episodeId = body?.episodeId;
 
@@ -129,6 +123,14 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
+    // Seuls les vrais épisodes du podcast comptent dans le classement.
+    const episodes = await fetchEpisodes();
+
+    if (!episodes.some((episode) => episode.id === episodeId)) {
+      return json({ error: "Épisode inconnu." }, 404);
+    }
+
+    // L'écoute compte pour tout le monde, connecté ou non.
     await env.DB.prepare(
       `INSERT INTO episode_plays (episode_id, plays)
        VALUES (?, 1)
@@ -136,12 +138,17 @@ export async function onRequestPost({ request, env }) {
        DO UPDATE SET plays = plays + 1`
     ).bind(episodeId).run();
 
-    await env.DB.prepare(
-      `INSERT INTO listening_history (user_id, episode_id, listened_at)
-       VALUES (?, ?, ?)
-       ON CONFLICT(user_id, episode_id)
-       DO UPDATE SET listened_at = excluded.listened_at`
-    ).bind(user.id, episodeId, Date.now()).run();
+    // L'historique, lui, demande un compte.
+    const user = await getSession(request, env);
+
+    if (user) {
+      await env.DB.prepare(
+        `INSERT INTO listening_history (user_id, episode_id, listened_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(user_id, episode_id)
+         DO UPDATE SET listened_at = excluded.listened_at`
+      ).bind(user.id, episodeId, Date.now()).run();
+    }
 
     return json({ success: true });
   } catch {
